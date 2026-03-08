@@ -22,6 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
@@ -64,6 +65,7 @@ public final class ServerStabilitySystem {
 	private static final float FEED_MUSIC_SOUND_VOLUME = 0.55F;
 	private static final float FEED_XP_SOUND_VOLUME = 1.0F;
 	private static final SimpleParticleType FEED_PARTICLE = resolveFeedParticle();
+	private static final Identifier FEED_MUSIC_SOUND_ID = BuiltInRegistries.SOUND_EVENT.getKey(SoundEvents.MUSIC_DISC_13.value());
 	private static final Gson STABILITY_STATE_GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final String STABILITY_STATE_FILE_NAME = "lg2-stability.json";
 
@@ -443,6 +445,12 @@ public final class ServerStabilitySystem {
 			return;
 		}
 
+		// Cap stale low-pitch cooldowns so quick follow-up feedings do not lock playback for too long.
+		long maxAllowedTick = tickNow + FEED_SOUND_BASE_DURATION_TICKS;
+		if (nextFeedSoundAllowedTick > maxAllowedTick) {
+			nextFeedSoundAllowedTick = maxAllowedTick;
+		}
+
 		boolean canPlayPackMusic = tickNow >= nextFeedSoundAllowedTick;
 		if (canPlayPackMusic) {
 			nextFeedSoundAllowedTick = tickNow + getFeedSoundCooldownTicks(pitch);
@@ -452,6 +460,7 @@ public final class ServerStabilitySystem {
 		for (ServerPlayer player : level.players()) {
 			if (PolymerResourcePackUtils.hasMainPack(player)) {
 				if (canPlayPackMusic) {
+					stopFeedMusicForPlayer(player);
 					sendSoundToPlayer(player, SoundEvents.MUSIC_DISC_13, SoundSource.RECORDS, x, y, z, FEED_MUSIC_SOUND_VOLUME, pitch, seed);
 				}
 			} else {
@@ -483,6 +492,13 @@ public final class ServerStabilitySystem {
 			long seed
 	) {
 		player.connection.send(new ClientboundSoundPacket(sound, source, x, y, z, volume, pitch, seed));
+	}
+
+	private static void stopFeedMusicForPlayer(ServerPlayer player) {
+		if (FEED_MUSIC_SOUND_ID == null) {
+			return;
+		}
+		player.connection.send(new ClientboundStopSoundPacket(FEED_MUSIC_SOUND_ID, SoundSource.RECORDS));
 	}
 
 	private static SimpleParticleType resolveFeedParticle() {
