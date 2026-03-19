@@ -23,7 +23,8 @@ public abstract class ZombieNaturalSpawnMarkerMixin {
 			CallbackInfoReturnable<SpawnGroupData> cir
 	) {
 		Zombie self = (Zombie) (Object) this;
-		if (spawnReason == EntitySpawnReason.NATURAL && self.getType() == EntityType.ZOMBIE) {
+		boolean naturalLikeSpawn = spawnReason == EntitySpawnReason.NATURAL || spawnReason == EntitySpawnReason.CHUNK_GENERATION;
+		if (naturalLikeSpawn && self.getType() == EntityType.ZOMBIE) {
 			ServerUnusedMobSpawnSystem.markNaturalZombieCandidate(self);
 		}
 	}
