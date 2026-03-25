@@ -8,16 +8,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import xyz.nucleoid.packettweaker.PacketContext;
 
 public final class TravkaItem extends SimplePolymerItem {
 	private static final Identifier MODEL_ID = Identifier.fromNamespaceAndPath(Lg2.MOD_ID, "travka");
+	private static final Identifier FALLBACK_MODEL_ID = Identifier.fromNamespaceAndPath("minecraft", "large_fern");
 
 	public TravkaItem(Item.Properties settings) {
-		super(settings, Items.LARGE_FERN);
+		super(settings, Items.PAPER);
 	}
 
 	@Override
@@ -34,7 +37,13 @@ public final class TravkaItem extends SimplePolymerItem {
 	public void modifyBasePolymerItemStack(ItemStack out, ItemStack original, PacketContext context) {
 		if (!PolymerResourcePackUtils.hasMainPack(context)) {
 			out.set(DataComponents.CUSTOM_NAME, getLocalizedName(context).withStyle(style -> style.withItalic(false)));
+			out.set(DataComponents.ITEM_MODEL, FALLBACK_MODEL_ID);
 		}
+	}
+
+	@Override
+	public InteractionResult useOn(UseOnContext context) {
+		return InteractionResult.FAIL;
 	}
 
 	private static MutableComponent getLocalizedName(PacketContext context) {
