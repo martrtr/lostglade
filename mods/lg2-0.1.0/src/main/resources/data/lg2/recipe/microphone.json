@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#",
+    "C",
+    "."
+  ],
+  "key": {
+    "#": "minecraft:iron_block",
+    "C": "minecraft:coal",
+    ".": "minecraft:redstone"
+  },
+  "result": {
+    "id": "lg2:microphone"
+  }
+}
